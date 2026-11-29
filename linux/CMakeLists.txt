@@ -177,7 +177,15 @@ if(NOT USE_SYSTEM_ONNXRUNTIME)
 
   set(ONNXRUNTIME_LIBRARIES ${ONNXRUNTIME_LIBRARY})
 
-  # Collect libonnxruntime.so and all sibling shared libraries (e.g. providers_shared, providers_cuda)
+  # NuGet ships libonnxruntime.so whose ELF SONAME is libonnxruntime.so.1,
+  # without creating the libonnxruntime.so.1 symlink (unlike the GitHub .tgz).
+  # Create the SONAME symlink so both ld (at link time) and the runtime loader
+  # in bundle/lib can resolve libonnxruntime.so.1.
+  if(EXISTS "${ONNXRUNTIME_LIB_DIR}/libonnxruntime.so" AND NOT EXISTS "${ONNXRUNTIME_LIB_DIR}/libonnxruntime.so.1")
+    execute_process(COMMAND ${CMAKE_COMMAND} -E create_symlink libonnxruntime.so "${ONNXRUNTIME_LIB_DIR}/libonnxruntime.so.1")
+  endif()
+
+  # Collect libonnxruntime.so, its SONAME symlink, and all sibling shared libraries (e.g. providers_shared, providers_cuda)
   file(GLOB ONNXRUNTIME_BUNDLED_LIBS "${ONNXRUNTIME_LIB_DIR}/*.so*")
   if(NOT ONNXRUNTIME_BUNDLED_LIBS)
     set(ONNXRUNTIME_BUNDLED_LIBS ${ONNXRUNTIME_LIBRARY})
